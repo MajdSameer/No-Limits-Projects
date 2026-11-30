@@ -30,6 +30,10 @@ export interface InspectorRowIn {
   jobs?: InspectorJobIn[] | null;
   /** Inspections this inspector has done so far THIS month (entry tab, by date). */
   monthCount?: number | null;
+  /** The sheet card's own "Today's" number (wins over counting job rows). */
+  today?: number | null;
+  /** The card's daily target (the "/ 8"). */
+  target?: number | null;
 }
 
 export interface InspectorJob {
@@ -43,6 +47,8 @@ export interface InspectorSnapshotRow {
   jobs: InspectorJob[];
   /** This month's running inspection total (0 if the sheet didn't send one). */
   monthCount: number;
+  today?: number | null;
+  target?: number | null;
 }
 
 /** What we store under INSPECTORS_KEY. */
@@ -101,6 +107,10 @@ export async function ingestInspectors(
     }
     const m = Number(row.monthCount);
     if (Number.isFinite(m) && m > existing.monthCount) existing.monthCount = Math.trunc(m);
+    const td = row.today == null ? NaN : Number(row.today);
+    if (Number.isFinite(td) && td >= 0) existing.today = Math.trunc(td);
+    const tg = row.target == null ? NaN : Number(row.target);
+    if (Number.isFinite(tg) && tg > 0) existing.target = Math.trunc(tg);
     byId.set(id, existing);
   }
 

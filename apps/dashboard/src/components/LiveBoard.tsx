@@ -140,7 +140,10 @@ function InspectorCell({ r }: { r: InspectorRowDTO }) {
         {/* Today (white) + this month (green) */}
         <span className="flex shrink-0 items-end gap-3 leading-none">
           <span className="text-right">
-            <span className="block text-4xl font-bold text-white tabular-nums">{r.count}</span>
+            <span className="block text-4xl font-bold text-white tabular-nums">
+              {r.count}
+              {r.target != null && <span className="text-2xl font-semibold text-white/35">/{r.target}</span>}
+            </span>
             <span className="text-[0.55rem] font-semibold tracking-[0.12em] text-white/40 uppercase">
               today
             </span>
@@ -508,9 +511,9 @@ export function LiveBoard({ initial }: { initial: BoardsDTO }) {
           </ul>
 
           {/* Strip below the reps: Site Inspectors (green) beside Extra Services (purple). */}
-          <div className="mt-3 grid shrink-0 grid-cols-2 gap-4">
+          <div className="mt-3 grid shrink-0 grid-cols-3 gap-4">
             {data.inspectors.length > 0 ? (
-              <div className="flex min-w-0 flex-col">
+              <div className="col-span-2 flex min-w-0 flex-col">
                 <div className="flex items-center gap-3 px-1">
                   <span className="text-sm font-bold tracking-[0.2em] text-green-300 uppercase">
                     Site Inspectors
@@ -518,14 +521,14 @@ export function LiveBoard({ initial }: { initial: BoardsDTO }) {
                   <span aria-hidden className="h-px flex-1 bg-green-400/30" />
                   <span className="text-sm font-medium text-white/50">today</span>
                 </div>
-                <ul className="mt-2 grid grid-cols-1 gap-3 p-1 [grid-auto-rows:1fr]">
+                <ul className="mt-2 grid grid-cols-2 gap-3 p-1 [grid-auto-rows:1fr]">
                   {data.inspectors.map((r) => (
                     <InspectorCell key={r.id} r={r} />
                   ))}
                 </ul>
               </div>
             ) : (
-              <div />
+              <div className="col-span-2" />
             )}
             {data.extraServices && (
               <div className="flex min-w-0 flex-col">

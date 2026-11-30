@@ -47,6 +47,8 @@ export interface InspectorRowDTO {
   count: number;
   /** Inspections done so far this month. */
   month: number;
+  /** Daily target from the sheet card, when sent. */
+  target?: number | null;
   jobs: InspectorJobDTO[];
 }
 

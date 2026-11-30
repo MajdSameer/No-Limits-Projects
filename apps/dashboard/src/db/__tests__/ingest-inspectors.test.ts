@@ -13,7 +13,7 @@ beforeAll(async () => {
 
 test("with nothing pushed, the wall still shows the fixed box at 0", async () => {
   const board = await inspectorBoard();
-  expect(board.map((r) => r.id)).toEqual(["danny"]);
+  expect(board.map((r) => r.id)).toEqual(["danny", "david"]);
   expect(board.every((r) => r.count === 0 && r.jobs.length === 0)).toBe(true);
 });
 
@@ -38,7 +38,7 @@ test("ingest stores today's inspections per inspector, with job # + sales rep", 
 
   const board = await inspectorBoard();
   // sorted by count desc: Alex (3) then Danny (0)
-  expect(board.map((r) => r.id)).toEqual(["alex", "danny"]);
+  expect(board.map((r) => r.id)).toEqual(["danny", "david", "alex"]);
   const alex = board.find((r) => r.id === "alex")!;
   expect(alex.count).toBe(3);
   expect(alex.jobs).toEqual([
@@ -105,7 +105,7 @@ test("re-ingesting overwrites the snapshot; the fixed box always remains", async
   const board = await inspectorBoard();
   // Alex now has one inspection; Danny's fixed box stays at 0 (sorted by count)
   // even though this push didn't mention him at all.
-  expect(board.map((r) => r.id)).toEqual(["alex", "danny"]);
+  expect(board.map((r) => r.id)).toEqual(["danny", "david", "alex"]);
   expect(board.find((r) => r.id === "alex")).toMatchObject({
     count: 1,
     jobs: [{ code: "Z1B7K", forRep: "Randee" }],
@@ -124,8 +124,8 @@ test("month total: pushed monthCount shows on the board, resets on a new month",
     today,
   );
   let board = await inspectorBoard();
-  // sorted by month desc → Alex (17) then Danny (9)
-  expect(board.map((r) => r.id)).toEqual(["alex", "danny"]);
+  // fixed boxes first (Danny, David), then extra inspectors by month
+  expect(board.map((r) => r.id)).toEqual(["danny", "david", "alex"]);
   expect(board.find((r) => r.id === "alex")).toMatchObject({ count: 1, month: 17 });
   expect(board.find((r) => r.id === "danny")).toMatchObject({ count: 0, month: 9 });
 
@@ -151,4 +151,15 @@ test("a pushed row for Martin is stored by ingest but never shown on the board",
   // no trace at all — regardless of the sheet still pushing his row.
   const board = await inspectorBoard();
   expect(board.find((r) => r.id === "martin")).toBeUndefined();
+});
+
+test("the card's own Today number + target win; Danny then David keep their order", async () => {
+  await ingestInspectors(db, [
+    { name: "David", today: 0, target: 8, monthCount: 0, jobs: [] },
+    { name: "Danny", today: 2, target: 8, monthCount: 27, jobs: [{ code: "VV8545", forRep: "Eava" }, { code: "VV8545", forRep: "Eava" }] },
+  ]);
+  const board = await inspectorBoard();
+  expect(board.map((r) => r.name)).toEqual(["Danny", "David"]);
+  expect(board[0]).toMatchObject({ count: 2, month: 27, target: 8 });
+  expect(board[1]).toMatchObject({ count: 0, month: 0, target: 8 });
 });
