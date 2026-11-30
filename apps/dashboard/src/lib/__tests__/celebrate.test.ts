@@ -240,3 +240,22 @@ test("a site inspection with no known sales rep still fires (forRep null)", () =
     ),
   ).toEqual([{ staffId: "danny", name: "Danny", code: "K9", kind: "inspector", forRep: null }]);
 });
+
+test("inspector/extra celebrations never re-fire when the count dips and recovers (flip-flopping source)", () => {
+  const state = createCelebrateState();
+  const row = (count: number) => [
+    { staffId: "danny", name: "Danny", count, jobs: count ? [{ code: "VV8545", forRep: "Eava" }, { code: "VV8545", forRep: "Eava" }].slice(0, count) : [] },
+  ];
+  const day = "2026-11-30";
+  expect(inspectorBookings(row(0), state, true, day)).toHaveLength(0); // seed
+  expect(inspectorBookings(row(2), state, false, day)).toHaveLength(2); // the 2 real bookings
+  // another script keeps reporting 0, then the real 2 comes back — over and over
+  for (let i = 0; i < 5; i++) {
+    expect(inspectorBookings(row(0), state, false, day)).toHaveLength(0);
+    expect(inspectorBookings(row(0), state, false, day)).toHaveLength(0);
+    expect(inspectorBookings(row(2), state, false, day)).toHaveLength(0);
+  }
+  expect(inspectorBookings(row(3), state, false, day)).toHaveLength(1); // a genuinely new one still pops
+  expect(inspectorBookings(row(0), state, false, "2026-12-01")).toHaveLength(0); // new day resets
+  expect(inspectorBookings(row(1), state, false, "2026-12-01")).toHaveLength(1);
+});
