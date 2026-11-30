@@ -112,6 +112,9 @@ export function newBookings(
   state: CelebrateState,
   seed: boolean,
   day?: string,
+  /** true = the celebrated count only ever goes UP within a day (a dip is never accepted), so a
+   * source that briefly reports a lower number and then recovers can never re-celebrate. */
+  monotonic = false,
 ): BookingPop[] {
   const { seenCodes, fired, lowFor } = state;
   if (day && state.day && state.day !== day) {
@@ -152,7 +155,9 @@ export function newBookings(
       // Dropped below the high-water. Could be a real delete or just a stale
       // snapshot from another instance — only trust it once it persists.
       const misses = (lowFor.get(r.staffId) ?? 0) + 1;
-      if (misses >= DROP_PERSIST) {
+      if (monotonic) {
+        // ignore dips entirely — only a new day resets this rep
+      } else if (misses >= DROP_PERSIST) {
         fired.set(r.staffId, target); // accept it → re-adding the booking re-fires
         lowFor.delete(r.staffId);
       } else {
@@ -203,6 +208,7 @@ export function inspectorBookings(
     state,
     seed,
     day,
+    true, // site inspections / extra services: never re-celebrate after a dip
   );
   return base.map((p) => ({
     ...p,
