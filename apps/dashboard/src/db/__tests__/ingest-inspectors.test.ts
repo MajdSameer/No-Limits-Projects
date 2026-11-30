@@ -163,3 +163,11 @@ test("the card's own Today number + target win; Danny then David keep their orde
   expect(board[0]).toMatchObject({ count: 2, month: 27, target: 8 });
   expect(board[1]).toMatchObject({ count: 0, month: 0, target: 8 });
 });
+
+test("a legacy push (no card 'today') can't overwrite today's snapshot from the current script", async () => {
+  const today = sydneyToday();
+  await ingestInspectors(db, [{ name: "Danny", today: 2, target: 8, monthCount: 27, jobs: [{ code: "VV8545", forRep: "Eava" }, { code: "VV8545", forRep: "Eava" }] }], today);
+  const r = await ingestInspectors(db, [{ name: "Martin", jobs: [] }, { name: "Danny", jobs: [] }], today);
+  expect(r.ignoredLegacy).toBe(true);
+  expect((await inspectorBoard()).find((x) => x.id === "danny")).toMatchObject({ count: 2, month: 27, target: 8 });
+});

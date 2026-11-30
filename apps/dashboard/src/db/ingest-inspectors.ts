@@ -67,6 +67,8 @@ export interface InspectorIngestResult {
   asOfDate: string;
   inspectors: number;
   jobs: number;
+  /** true when the push was ignored as coming from the old (legacy) sheet script. */
+  ignoredLegacy?: boolean;
 }
 
 /**
@@ -112,6 +114,24 @@ export async function ingestInspectors(
     const tg = row.target == null ? NaN : Number(row.target);
     if (Number.isFinite(tg) && tg > 0) existing.target = Math.trunc(tg);
     byId.set(id, existing);
+  }
+
+  // The OLD site-inspection sheet script (owned by another Google account, so its triggers can't be
+  // removed from ours) still pushes every few minutes with the wrong columns and no card numbers —
+  // it reported Danny as 0, flipping the wall 2 → 0 → 2. The current wall-cards script always sends
+  // each card's own "today". So: once today's snapshot came from the current script, a push with no
+  // "today" on any row is the legacy one → keep what we have instead of overwriting it.
+  const legacy = rows.length > 0 && rows.every((r) => r.today === undefined || r.today === null);
+  if (legacy) {
+    const current = await readInspectorSnapshot(db);
+    if (current?.asOfDate === asOfDate && current.rows.some((r) => r.today != null)) {
+      return {
+        asOfDate,
+        inspectors: current.rows.length,
+        jobs: current.rows.reduce((n, r) => n + r.jobs.length, 0),
+        ignoredLegacy: true,
+      };
+    }
   }
 
   const snapshot: InspectorSnapshot = { asOfDate, rows: [...byId.values()] };
