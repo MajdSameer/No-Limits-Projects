@@ -25,6 +25,8 @@ export interface InspectorRow {
   count: number;
   /** Inspections done so far this month (resets on a new month). */
   month: number;
+  /** Daily target from the sheet card (the "/ 8"), when sent. */
+  target: number | null;
   jobs: InspectorJobDTO[];
 }
 
@@ -33,7 +35,10 @@ export interface InspectorRow {
  * pushes anything. Ids are the name slugs the Apps Script pushes, so a real
  * push overlays straight onto the right box. (Slug names here if more are added.)
  */
-const DEFAULT_INSPECTORS: { id: string; name: string }[] = [{ id: "danny", name: "Danny" }];
+const DEFAULT_INSPECTORS: { id: string; name: string }[] = [
+  { id: "danny", name: "Danny" },
+  { id: "david", name: "David" },
+];
 
 /** Inspectors hidden from the wall even if the sheet still pushes a row for
  * them — Martin is no longer a site inspector, but inspectors.gs is a
@@ -52,7 +57,7 @@ export async function inspectorBoard(now: Date = new Date()): Promise<InspectorR
   // Always start with the fixed boxes so the wall shows them even with
   // nothing pushed yet (counts 0).
   const byId = new Map<string, InspectorRow>(
-    DEFAULT_INSPECTORS.map((d) => [d.id, { id: d.id, name: d.name, count: 0, month: 0, jobs: [] }]),
+    DEFAULT_INSPECTORS.map((d) => [d.id, { id: d.id, name: d.name, count: 0, month: 0, target: null, jobs: [] }]),
   );
 
   for (const r of snap?.rows ?? []) {
@@ -64,10 +69,16 @@ export async function inspectorBoard(now: Date = new Date()): Promise<InspectorR
       : [];
     const month = sameMonth ? Math.max(0, Math.trunc(Number(r.monthCount) || 0)) : 0;
     // Overlay the pushed data onto the fixed boxes; keep any extra inspectors too.
-    byId.set(r.id, { id: r.id, name: r.name, count: jobs.length, month, jobs });
+    // The sheet card's own "Today's" number wins; else count the job rows.
+    const count = fresh && r.today != null ? r.today : jobs.length;
+    byId.set(r.id, { id: r.id, name: r.name, count, month, target: r.target ?? null, jobs });
   }
 
+  // Fixed boxes keep their order on the wall (Danny, then David to his right); any extra
+  // inspectors the sheet sends follow, by month total.
+  const order = new Map(DEFAULT_INSPECTORS.map((d, i) => [d.id, i]));
   return [...byId.values()].sort(
-    (a, b) => b.month - a.month || b.count - a.count || a.name.localeCompare(b.name),
+    (a, b) =>
+      (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99) || b.month - a.month || a.name.localeCompare(b.name),
   );
 }
