@@ -33,10 +33,7 @@ const HIDDEN_SALES_IDS = new Set(["dany"]);
  * board (inactive / not on today), the other just shows as a normal card. */
 const PILOT_PAIRS: { pilotId: string; copilotId: string }[] = [
   { pilotId: "jenifer", copilotId: "maritta" },
-  { pilotId: "jessica", copilotId: "anthony" },
-  { pilotId: "hadeel", copilotId: "lara" },
-  { pilotId: "emilia", copilotId: "kemma" },
-  { pilotId: "nisreen", copilotId: "clara" },
+  { pilotId: "jessica", copilotId: "kemma" },
 ];
 
 /** Fluorescent glow outline for a box, by gender. */

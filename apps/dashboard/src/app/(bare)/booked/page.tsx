@@ -2,6 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 
 import { BookedForm } from "../../../components/BookedForm";
 import { getDb, schema } from "../../../db/client";
+import { isDeparted } from "../../../lib/departed";
 
 export const metadata = { title: "Booked!", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -18,7 +19,8 @@ async function repNames(): Promise<{ submitters: string[]; reps: string[] }> {
       .from(schema.staff)
       .where(and(eq(schema.staff.active, true), eq(schema.staff.role, "rep")))
       .orderBy(asc(schema.staff.name));
-    return { submitters: rows.map((r) => r.name), reps: rows.filter((r) => r.id !== "dany").map((r) => r.name) };
+    const live = rows.filter((r) => !isDeparted(r.id));
+    return { submitters: live.map((r) => r.name), reps: live.filter((r) => r.id !== "dany").map((r) => r.name) };
   } catch (err) {
     console.error("booked page: rep lookup failed:", err);
     return { submitters: [], reps: [] }; // the form falls back to plain text boxes

@@ -3,6 +3,7 @@ import { and, asc, eq, gte, isNull, lt, lte, sql } from "drizzle-orm";
 import { getDb, schema } from "../client";
 import { monthRevenueKey, monthSettingKey, PIPELINE_KEY } from "../ingest-monthly";
 import { getSetting } from "../settings";
+import { isDeparted } from "../../lib/departed";
 import {
   next3MonthsDateRange,
   sydneyDayRange,
@@ -30,7 +31,7 @@ export interface BoardRow {
 
 async function activeReps() {
   const db = await getDb();
-  return db
+  const rows = await db
     .select({
       id: schema.staff.id,
       name: schema.staff.name,
@@ -40,6 +41,7 @@ async function activeReps() {
     .from(schema.staff)
     .where(and(eq(schema.staff.active, true), eq(schema.staff.role, "rep")))
     .orderBy(asc(schema.staff.name));
+  return rows.filter((r) => !isDeparted(r.id));
 }
 
 /** Latest effective daily goal per staff (effective_from <= today). */
