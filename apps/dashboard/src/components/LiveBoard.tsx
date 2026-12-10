@@ -27,6 +27,12 @@ const EMOJI: Record<string, string> = { hit: "🎉", over: "🔥", wild: "🐐" 
  * Dany is a Site Inspector on /live, not a rep — see the inspectors strip. */
 const HIDDEN_SALES_IDS = new Set(["dany"]);
 
+/** Site inspectors kept off /live (box and celebrations), even though the sheet still has their card. */
+const HIDDEN_INSPECTOR_IDS = new Set(["danny"]);
+
+/** Daily targets set for the wall, overriding the "/ 8" on the sheet cards (David and Clara raised by 2). */
+const TARGET_OVERRIDES: Record<string, number> = { david: 10, clara: 10 };
+
 /** Pilot / co-pilot programme: an experienced rep (pilot) paired with a newer one
  * (co-pilot). On the Today grid each pair shares ONE joined purple box instead of
  * two separate cards. Ids are the staff slugs. If either half is missing from the
@@ -361,6 +367,13 @@ export function LiveBoard({ initial }: { initial: BoardsDTO }) {
   // Sales cards only — Dany is shown as a Site Inspector instead (strip below),
   // not as a rep. Filtered here, for /live only, so Game Day / /tv keep the data.
   const salesOnly = (r: BoardRowDTO) => !HIDDEN_SALES_IDS.has(r.staffId);
+  const inspectors = data.inspectors
+    .filter((r) => !HIDDEN_INSPECTOR_IDS.has(r.id))
+    .map((r) => ({ ...r, target: TARGET_OVERRIDES[r.id] ?? r.target }));
+  const extraServices = data.extraServices && {
+    ...data.extraServices,
+    target: TARGET_OVERRIDES[data.extraServices.id] ?? data.extraServices.target,
+  };
   const daily = data.daily.filter(salesOnly);
   const dailyTotal = daily.reduce((s, r) => s + r.count, 0);
   // Joined pilot/co-pilot boxes first (strongest pair on top), then everyone else.
@@ -388,7 +401,7 @@ export function LiveBoard({ initial }: { initial: BoardsDTO }) {
 
   return (
     <main className="relative flex h-dvh flex-col gap-3 overflow-hidden bg-black p-4 text-white sm:p-5">
-      <BookingCelebration daily={daily} inspectors={data.inspectors} extra={data.extraServices} />
+      <BookingCelebration daily={daily} inspectors={inspectors} extra={extraServices} />
       {/* The instant "X booked #JOB for Y" moment from the public /booked form. */}
       <AnnouncementCelebration />
 
@@ -508,26 +521,26 @@ export function LiveBoard({ initial }: { initial: BoardsDTO }) {
           </ul>
 
           {/* Strip below the reps: Site Inspectors (green) beside Extra Services (purple). */}
-          <div className="mt-3 grid shrink-0 grid-cols-3 gap-4">
-            {data.inspectors.length > 0 ? (
-              <div className="col-span-2 flex min-w-0 flex-col">
+          <div className="mt-3 grid shrink-0 grid-cols-2 gap-4">
+            {inspectors.length > 0 ? (
+              <div className="flex min-w-0 flex-col">
                 <div className="flex items-center gap-3 px-1">
                   <span className="text-sm font-bold tracking-[0.2em] text-green-300 uppercase">
-                    Site Inspectors
+                    {inspectors.length === 1 ? "Site Inspector" : "Site Inspectors"}
                   </span>
                   <span aria-hidden className="h-px flex-1 bg-green-400/30" />
                   <span className="text-sm font-medium text-white/50">today</span>
                 </div>
-                <ul className="mt-2 grid grid-cols-2 gap-3 p-1 [grid-auto-rows:1fr]">
-                  {data.inspectors.map((r) => (
+                <ul className={cx("mt-2 grid gap-3 p-1 [grid-auto-rows:1fr]", inspectors.length > 1 ? "grid-cols-2" : "grid-cols-1")}>
+                  {inspectors.map((r) => (
                     <InspectorCell key={r.id} r={r} />
                   ))}
                 </ul>
               </div>
             ) : (
-              <div className="col-span-2" />
+              <div />
             )}
-            {data.extraServices && (
+            {extraServices && (
               <div className="flex min-w-0 flex-col">
                 <div className="flex items-center gap-3 px-1">
                   <span className="text-sm font-bold tracking-[0.2em] text-purple-300 uppercase">
@@ -537,7 +550,7 @@ export function LiveBoard({ initial }: { initial: BoardsDTO }) {
                   <span className="text-sm font-medium text-white/50">today</span>
                 </div>
                 <ul className="mt-2 grid grid-cols-1 gap-3 p-1 [grid-auto-rows:1fr]">
-                  <ExtraServicesCell r={data.extraServices} />
+                  <ExtraServicesCell r={extraServices} />
                 </ul>
               </div>
             )}
