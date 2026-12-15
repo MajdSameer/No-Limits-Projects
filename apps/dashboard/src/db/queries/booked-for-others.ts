@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 
 import { announcementsSince } from "../announcements";
 import { getDb, schema } from "../client";
+import { EXTRA_SUBMITTERS } from "../../lib/booked-people";
 import { isDeparted } from "../../lib/departed";
 import { tallyBookedForOthers, type BookedForOthersRow } from "../../lib/booked-for-others";
 
@@ -20,5 +21,5 @@ export async function bookedForOthersBoard(now: Date = new Date()): Promise<Book
       .from(schema.staff)
       .where(and(eq(schema.staff.active, true), eq(schema.staff.role, "rep"))),
   ]);
-  return tallyBookedForOthers(items, reps.map((r) => r.name).filter((n) => !isDeparted(n)), now);
+  return tallyBookedForOthers(items, [...reps.map((r) => r.name).filter((n) => !isDeparted(n)), ...EXTRA_SUBMITTERS], now);
 }
