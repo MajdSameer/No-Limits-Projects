@@ -39,6 +39,9 @@ const TARGET_OVERRIDES: Record<string, number> = { david: 10, clara: 10 };
  * board (inactive / not on today), the other just shows as a normal card. */
 // Programme paused (2026-12): no pairs, so every rep has their own card and no partner names show.
 // To bring it back, list pairs here, e.g. { pilotId: "jenifer", copilotId: "maritta" }.
+/** Reps tagged "PILOT" next to their name on the This month list (staff ids). */
+const PILOT_IDS = new Set(["nisreen", "jenifer", "randee", "hadeel", "jessica", "ann", "emilia"]);
+
 const PILOT_PAIRS: { pilotId: string; copilotId: string }[] = [];
 
 /** Fluorescent glow outline for a box, by gender. */
@@ -287,7 +290,7 @@ function RankRow({ r, i, tier }: { r: BoardRowDTO; i: number; tier?: boolean }) 
  * fixed-width right-aligned number columns (monthly count, then NET revenue in
  * emerald). Fixed widths keep the numbers in tidy columns down the list.
  */
-function MonthRow({ r, i, partner }: { r: BoardRowDTO; i: number; partner?: string }) {
+function MonthRow({ r, i, partner, pilot }: { r: BoardRowDTO; i: number; partner?: string; pilot?: boolean }) {
   const hasRev = typeof r.revenue === "number";
   return (
     <li className="flex min-h-0 flex-1 items-center gap-2 overflow-hidden px-3">
@@ -305,6 +308,11 @@ function MonthRow({ r, i, partner }: { r: BoardRowDTO; i: number; partner?: stri
         {/* Pilot / co-pilot partner, after a dot. Last in the line so a narrow
             column truncates the partner first and the rep's own name stays. */}
         {partner && <span className="font-medium text-purple-300"> • {partner}</span>}
+        {pilot && (
+          <span className="ml-2 rounded bg-purple-500/20 px-1.5 py-0.5 align-middle text-[0.6rem] font-bold tracking-[0.14em] text-purple-300 uppercase">
+            Pilot
+          </span>
+        )}
       </span>
       <TierChip count={r.count} />
       <span className="w-7 shrink-0 text-right text-lg font-bold text-white tabular-nums">{r.count}</span>
@@ -564,7 +572,7 @@ export function LiveBoard({ initial }: { initial: BoardsDTO }) {
           </div>
           <ol className="mt-2 flex min-h-0 flex-1 flex-col divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04]">
             {monthly.map((r, i) => (
-              <MonthRow key={r.staffId} r={r} i={i} partner={partnerOf.get(r.staffId)} />
+              <MonthRow key={r.staffId} r={r} i={i} partner={partnerOf.get(r.staffId)} pilot={PILOT_IDS.has(r.staffId)} />
             ))}
           </ol>
         </section>
