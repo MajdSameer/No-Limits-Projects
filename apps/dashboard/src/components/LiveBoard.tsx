@@ -37,10 +37,9 @@ const TARGET_OVERRIDES: Record<string, number> = { david: 10, clara: 10 };
  * (co-pilot). On the Today grid each pair shares ONE joined purple box instead of
  * two separate cards. Ids are the staff slugs. If either half is missing from the
  * board (inactive / not on today), the other just shows as a normal card. */
-const PILOT_PAIRS: { pilotId: string; copilotId: string }[] = [
-  { pilotId: "jenifer", copilotId: "maritta" },
-  { pilotId: "jessica", copilotId: "kemma" },
-];
+// Programme paused (2026-12): no pairs, so every rep has their own card and no partner names show.
+// To bring it back, list pairs here, e.g. { pilotId: "jenifer", copilotId: "maritta" }.
+const PILOT_PAIRS: { pilotId: string; copilotId: string }[] = [];
 
 /** Fluorescent glow outline for a box, by gender. */
 function glow(g: "f" | "m" | "x"): string {
